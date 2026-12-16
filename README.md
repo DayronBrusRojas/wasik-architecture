@@ -1,13 +1,7 @@
 <div align="center">
-  <img src="https://raw.githubusercontent.com/DayronBrusRojas/DayronBrusRojas/main/wasik-cover.png" width="1200" alt="Wasik. Shared workspaces, transactional rental payments, and browser-rendered receipts.">
+  <img src="https://raw.githubusercontent.com/DayronBrusRojas/DayronBrusRojas/a54d66d62c0d508da7cc26dc1edab2e31d12b62a/wasik-cover.png" width="1200" alt="Wasik. Shared workspaces, transactional rental payments, and browser-rendered receipts.">
   <h1>Wasik · Engineering case study</h1>
   <p>Rental operations SaaS · Founder and full-stack developer</p>
-  <p><img alt="Next.js" src="https://img.shields.io/badge/Next.js-111827?style=for-the-badge&logo=nextdotjs&logoColor=white">
-    <img alt="TypeScript" src="https://img.shields.io/badge/TypeScript-3178C6?style=for-the-badge&logo=typescript&logoColor=white">
-    <img alt="PostgreSQL" src="https://img.shields.io/badge/PostgreSQL-336791?style=for-the-badge&logo=postgresql&logoColor=white">
-    <img alt="Prisma" src="https://img.shields.io/badge/Prisma-2D3748?style=for-the-badge&logo=prisma&logoColor=white">
-    <img alt="Docker" src="https://img.shields.io/badge/Docker-2496ED?style=for-the-badge&logo=docker&logoColor=white">
-    <img alt="GitHub Actions" src="https://img.shields.io/badge/GitHub%20Actions-2088FF?style=for-the-badge&logo=githubactions&logoColor=white"></p>
   <p><a href="#español">Español</a> · <a href="#english">English</a> · <a href="#rendimiento--performance">Rendimiento</a> · <a href="https://wasik.app/">Visitar Wasik</a></p>
 </div>
 
@@ -33,6 +27,8 @@ Better Auth identifica al operador. El servidor resuelve por separado el propiet
 > [!NOTE]
 > **Ejemplo ficticio.** Dos colaboradores ven **S/ 300** pendientes. El primero registra **S/ 200**. Cuando el segundo confirma desde la pantalla antigua, Wasik encuentra **S/ 100** bajo bloqueo, pide revisar el saldo y conserva el primer abono.
 
+<p align="center"><img src="https://raw.githubusercontent.com/DayronBrusRojas/DayronBrusRojas/a54d66d62c0d508da7cc26dc1edab2e31d12b62a/wasik-balance-timeline.png" width="1100" alt="Dos colaboradores ven S/ 300. El primero registra S/ 200. El segundo recibe una solicitud de revisión porque el saldo vigente es S/ 100."><br><em>Ejemplo ficticio del control de saldo en pagos seleccionados. / Illustrative stale-balance scenario.</em></p>
+
 ### Contratos y documentos
 
 El módulo prepara acuerdos a partir de los datos de la ocupación, admite plantillas editables e importación de Word y PDF, genera el documento y permite capturar la firma electrónica mediante un enlace. La disponibilidad depende de la configuración, el plan y el permiso correspondiente.
@@ -51,7 +47,7 @@ Monthly charges can include rent, utilities and available credit. Recording a pa
 
 Canvas renders a PNG receipt in the browser. The operator can download it, attach it in WhatsApp or regenerate it later from the payment history. Rental agreements use a separate PDF workflow with editable templates, document imports and a link for review and electronic signature capture.
 
-<p align="center"><img src="https://raw.githubusercontent.com/DayronBrusRojas/DayronBrusRojas/main/wasik-fictitious-receipt.png" width="860" alt="Illustrative Wasik receipt with fictional figures: S/750 monthly total, S/500 recorded, S/250 outstanding."></p>
+<p align="center"><img src="https://raw.githubusercontent.com/DayronBrusRojas/DayronBrusRojas/a54d66d62c0d508da7cc26dc1edab2e31d12b62a/wasik-fictitious-receipt.png" width="860" alt="Illustrative Wasik receipt with fictional figures: S/750 monthly total, S/500 recorded, S/250 outstanding."></p>
 
 *Ejemplo ilustrativo con datos ficticios · Illustrative receipt with fictional figures.*
 
@@ -70,9 +66,9 @@ flowchart TD
     Contracts --> Store
     Payments --> Receipt[Browser Canvas to PNG]
     Contracts --> PDF[PDF and signature workflow]
-    classDef app fill:#dbeafe,stroke:#2563eb,color:#172554
-    classDef domain fill:#d1fae5,stroke:#059669,color:#022c22
-    classDef docs fill:#ede9fe,stroke:#7c3aed,color:#2e1065
+    classDef app fill:#e8e6df,stroke:#52616b,color:#232824
+    classDef domain fill:#e5ebdf,stroke:#536951,color:#222b23
+    classDef docs fill:#efe4d7,stroke:#8c674d,color:#30251d
     class Owner,UI,Server,Access app
     class Rental,Payments,Contracts,Store domain
     class Receipt,PDF docs
@@ -87,6 +83,8 @@ El benchmark local de octubre de 2026 usó sesiones autenticadas, datos ficticio
 | Prisma P2028 errors | 217 | **0** |
 | Completed journeys | 159 | **332** |
 | Completion rate | 31.8% | **66.4%** |
+
+<p align="center"><img src="https://raw.githubusercontent.com/DayronBrusRojas/DayronBrusRojas/a54d66d62c0d508da7cc26dc1edab2e31d12b62a/wasik-local-benchmark.png" width="1100" alt="Ráfaga local: los recorridos completos suben de 159 a 332 de 500; los errores P2028 bajan de 217 a cero."><br><em>Prueba local histórica con sesiones sintéticas. / Historical local test with synthetic sessions.</em></p>
 
 Con una rampa distinta, de cinco segundos, se completaron **500/500** recorridos locales. El p95 de generar el recibo fue **16,20 s** en esa variante. La primera ráfaga repetida conservó fallos de conexión, y los tiempos seguían por encima del objetivo provisional. Otra investigación documentada redujo la lectura de habitaciones de **cinco consultas SQL a dos** y comprobó la equivalencia de los resultados normalizados.
 
