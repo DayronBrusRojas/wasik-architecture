@@ -1,75 +1,105 @@
-# Wasik · Engineering case study
+<div align="center">
+  <img src="https://raw.githubusercontent.com/DayronBrusRojas/DayronBrusRojas/main/wasik-cover.png" width="1200" alt="Wasik. Shared workspaces, transactional rental payments, and browser-rendered receipts.">
+  <h1>Wasik · Engineering case study</h1>
+  <p>Rental operations SaaS · Founder and full-stack developer</p>
+  <p><img alt="Next.js" src="https://img.shields.io/badge/Next.js-111827?style=for-the-badge&logo=nextdotjs&logoColor=white">
+    <img alt="TypeScript" src="https://img.shields.io/badge/TypeScript-3178C6?style=for-the-badge&logo=typescript&logoColor=white">
+    <img alt="PostgreSQL" src="https://img.shields.io/badge/PostgreSQL-336791?style=for-the-badge&logo=postgresql&logoColor=white">
+    <img alt="Prisma" src="https://img.shields.io/badge/Prisma-2D3748?style=for-the-badge&logo=prisma&logoColor=white">
+    <img alt="Docker" src="https://img.shields.io/badge/Docker-2496ED?style=for-the-badge&logo=docker&logoColor=white">
+    <img alt="GitHub Actions" src="https://img.shields.io/badge/GitHub%20Actions-2088FF?style=for-the-badge&logo=githubactions&logoColor=white"></p>
+  <p><a href="#español">Español</a> · <a href="#english">English</a> · <a href="#rendimiento--performance">Rendimiento</a> · <a href="https://wasik.app/">Visitar Wasik</a></p>
+</div>
 
-[Español](#español) · [English](#english) · [Live product](https://wasik.app/)
-
-**Rental operations SaaS · Founder and full-stack developer · In production with pilot users**
-
-I built Wasik so property managers can go from a rental agreement to a payment record and a shareable receipt in one workflow. This case study covers the engineering behind that workflow. The product source is private.
+| Product architecture | Financial consistency | Local performance investigation |
+| --- | --- | --- |
+| **20 business modules** in the reviewed codebase | **PostgreSQL transactions, row locks and stale-balance checks** | **217 → 0 P2028 errors** when repeating a 500-journey burst after the fix |
 
 ## Español
 
-### El problema que resuelve
+Construí Wasik para administrar propiedades, ocupaciones, servicios, cobros y documentación en un solo lugar. La parte difícil aparece cuando dos colaboradores operan sobre el mismo alquiler y ambos ven el mismo saldo. Ahí la aplicación tiene que delimitar a qué datos puede acceder cada persona, confirmar cuánto queda por pagar y conservar el historial correcto.
 
-Administrar alquileres implica mantener relacionadas varias cosas: propiedades, alquileres, contratos, pagos y comprobantes. Construí Wasik para que un administrador pueda manejar varias propiedades desde una cuenta, registrar un pago en el alquiler correcto y preparar un comprobante para compartir por WhatsApp.
+### Identidad del operador y espacio de trabajo
 
-### Las decisiones de ingeniería
+Better Auth identifica al operador. El servidor resuelve por separado el propietario efectivo del espacio de trabajo. Los servicios y repositorios acotan las consultas de negocio a ese propietario, y el historial puede atribuir el abono a la persona que lo registró. Así un colaborador trabaja con los alquileres que le corresponden usando su propia identidad.
 
-| Decisión | Cómo se aplica en Wasik |
-| --- | --- |
-| **Separar las cuentas de cada cliente** | Una cuenta puede gestionar varias propiedades. La pertenencia a una cuenta delimita qué datos puede consultar o modificar cada usuario. |
-| **Dar permisos según el rol** | El rol determina qué acciones puede realizar un usuario dentro de su cuenta. Para registrar un pago, importan tanto el permiso para hacerlo como la pertenencia del alquiler a esa cuenta. |
-| **Mantener el contexto del alquiler** | El administrador parte del alquiler que está gestionando y registra el pago allí. El comprobante se prepara a partir de ese flujo y puede compartirse por WhatsApp. |
-| **Desplegar y operar el producto** | La aplicación usa Next.js, React y TypeScript, con PostgreSQL para persistencia. El despliegue corre en Oracle Cloud con Dokploy. |
+### Del alquiler al abono
 
-### Cómo investigo rendimiento y errores
+1. **Registrar al inquilino.** Una transacción coordina el cambio de ocupación de la habitación y conserva el historial de sus inquilinos.
+2. **Generar la mensualidad.** La obligación puede reunir alquiler, consumos, servicios y saldo a favor. Su generación puede comenzar con cero pagado.
+3. **Aplicar el abono.** En el flujo de recibos seleccionados, la interfaz envía el importe y el saldo que vio el operador. El servidor valida los recibos, bloquea las filas en un orden establecido, vuelve a leer los saldos y confirma los cambios juntos si el saldo esperado sigue vigente.
+4. **Preparar el comprobante.** Canvas dibuja un PNG en el navegador. El operador puede descargarlo y adjuntarlo en WhatsApp. El historial permite regenerar el comprobante del movimiento registrado.
 
-Uso Docker para probar qué pasa cuando varios usuarios ejecutan la misma función al mismo tiempo. Me interesa saber en qué flujo empieza a subir el tiempo de respuesta y dónde conviene investigar. Cuando recibo un reporte de alguien que usa Wasik, lo convierto en pasos reproducibles y compruebo esos pasos en la aplicación.
+> [!NOTE]
+> **Ejemplo ficticio.** Dos colaboradores ven **S/ 300** pendientes. El primero registra **S/ 200**. Cuando el segundo confirma desde la pantalla antigua, Wasik encuentra **S/ 100** bajo bloqueo, pide revisar el saldo y conserva el primer abono.
 
-### Un caso de principio a fin
+### Contratos y documentos
 
-1. El administrador abre el alquiler que quiere gestionar.
-2. La aplicación aplica los límites de la cuenta y los permisos del usuario.
-3. El administrador registra el pago del alquiler, y el registro se guarda en PostgreSQL.
-4. El administrador genera un comprobante digital que puede compartir por WhatsApp.
-
-[Ver diagrama de arquitectura](#architecture--arquitectura)
+El módulo prepara acuerdos a partir de los datos de la ocupación, admite plantillas editables e importación de Word y PDF, genera el documento y permite capturar la firma electrónica mediante un enlace. La disponibilidad depende de la configuración, el plan y el permiso correspondiente.
 
 ## English
 
-### The problem
+I built Wasik to manage properties, occupancies, utility charges, payments and rental documents in one application. The engineering challenge is preserving a consistent financial history when different operators work on the same rental at the same time.
 
-Rental operations connect properties, tenancies, contracts, payments, and receipts. I built Wasik so a property manager can manage multiple properties in one account, record a payment against the right tenancy, and prepare a receipt for sharing on WhatsApp.
+### Shared workspaces and financial writes
 
-### Engineering decisions
+Better Auth identifies the signed-in operator. The server resolves the effective workspace owner separately. Business queries are scoped to that owner and payment history retains the operator's identity. The application is a **modular monolith**, with Next.js server operations delegating to domain services and PostgreSQL repositories.
 
-| Decision | How it works in Wasik |
-| --- | --- |
-| **Isolate customer accounts** | One account can manage multiple properties. Account membership defines which records a user can view or modify. |
-| **Authorize actions by role** | Roles determine what a user can do within the account. Recording a payment requires both the relevant permission and a tenancy belonging to that account. |
-| **Keep payments in context** | The property manager records the payment from the tenancy they are managing. The same workflow produces a digital receipt ready to share via WhatsApp. |
-| **Deploy and operate the product** | The app uses Next.js, React, and TypeScript with PostgreSQL for persistence. It is deployed on Oracle Cloud using Dokploy. |
+Monthly charges can include rent, utilities and available credit. Recording a partial payment is a separate operation. For selected receipts, the server locks the relevant rows, reads balances again and compares them with the values the operator saw. If a balance has changed, the operator reviews the updated amount before confirming. Integration tests cover concurrent partial payments, tenant history, collaborator attribution and rollback on related failures.
 
-### How I investigate performance and bugs
+### Receipts and rental agreements
 
-I use Docker to test what happens when several users run the same workflow concurrently. I check which operation starts responding more slowly and use that finding to guide my investigation. When a user reports a problem, I turn their description into reproduction steps and check them against the running app.
+Canvas renders a PNG receipt in the browser. The operator can download it, attach it in WhatsApp or regenerate it later from the payment history. Rental agreements use a separate PDF workflow with editable templates, document imports and a link for review and electronic signature capture.
 
-### One workflow end to end
+<p align="center"><img src="https://raw.githubusercontent.com/DayronBrusRojas/DayronBrusRojas/main/wasik-fictitious-receipt.png" width="860" alt="Illustrative Wasik receipt with fictional figures: S/750 monthly total, S/500 recorded, S/250 outstanding."></p>
 
-1. The property manager opens a tenancy.
-2. The application applies the account boundary and the user's permissions.
-3. The property manager records the payment, and the record is saved in PostgreSQL.
-4. The property manager generates a digital receipt to share via WhatsApp.
+*Ejemplo ilustrativo con datos ficticios · Illustrative receipt with fictional figures.*
 
 ## Architecture / Arquitectura
 
 ```mermaid
 flowchart TD
-    Manager[Property manager] --> App[Next.js and TypeScript app]
-    App --> Scope[Account boundary and role checks]
-    Scope --> Rental[Rental and payment workflow]
-    Rental --> Store[(PostgreSQL records)]
-    Rental --> Receipt[Digital receipt]
-    Receipt --> Share[Manager shares via WhatsApp]
+    Owner[Owner or collaborator] --> UI[React workspace]
+    UI --> Server[Next.js server operations]
+    Server --> Access[Operator identity and workspace scope]
+    Access --> Rental[Properties and occupancies]
+    Access --> Payments[Monthly charges and partial payments]
+    Access --> Contracts[Rental agreements]
+    Rental --> Store[(PostgreSQL and Prisma)]
+    Payments --> Store
+    Contracts --> Store
+    Payments --> Receipt[Browser Canvas to PNG]
+    Contracts --> PDF[PDF and signature workflow]
+    classDef app fill:#dbeafe,stroke:#2563eb,color:#172554
+    classDef domain fill:#d1fae5,stroke:#059669,color:#022c22
+    classDef docs fill:#ede9fe,stroke:#7c3aed,color:#2e1065
+    class Owner,UI,Server,Access app
+    class Rental,Payments,Contracts,Store domain
+    class Receipt,PDF docs
 ```
 
-The diagram shows the payment-to-receipt workflow. The account boundary and role checks are application responsibilities.
+## Rendimiento / Performance
+
+El benchmark local de octubre de 2026 usó sesiones autenticadas, datos ficticios, una base PostgreSQL aislada y un recorrido completo: **crear habitación → registrar inquilino → generar recibo → comprobar el estado final**. La investigación reprodujo un desajuste entre la espera de Prisma para iniciar una transacción y la espera de conexión del driver. Al ajustar la primera, desapareció ese error concreto en la repetición de la ráfaga.
+
+| Local test · 500 journeys | Before | After |
+| --- | ---: | ---: |
+| Prisma P2028 errors | 217 | **0** |
+| Completed journeys | 159 | **332** |
+| Completion rate | 31.8% | **66.4%** |
+
+Con una rampa distinta, de cinco segundos, se completaron **500/500** recorridos locales. El p95 de generar el recibo fue **16,20 s** en esa variante. La primera ráfaga repetida conservó fallos de conexión, y los tiempos seguían por encima del objetivo provisional. Otra investigación documentada redujo la lectura de habitaciones de **cinco consultas SQL a dos** y comprobó la equivalencia de los resultados normalizados.
+
+*Historical local measurements with synthetic users. The table describes the original burst; the five-second ramp was a separate run.*
+
+## Stack and quality
+
+| Layer | Technologies and checks |
+| --- | --- |
+| Web and server | Next.js App Router, React, TypeScript, Tailwind CSS, Server Actions and domain services |
+| Identity and validation | Better Auth, Zod and application-level ownership checks |
+| Persistence | PostgreSQL, Prisma, node-postgres, transactional writes and integration tests |
+| Documents | Canvas and PNG receipts, PDF generation, Word/PDF import |
+| Delivery | Multi-stage Docker build, GitHub Actions, migration checks and production build |
+
+The production implementation is private. This case study describes the architecture, verified code paths and documented local experiments.
